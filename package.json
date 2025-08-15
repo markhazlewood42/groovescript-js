@@ -1,0 +1,27 @@
+{
+  "name": "groovescript",
+  "version": "0.0.0",
+  "description": "A library for rendering music notation.",
+  "main": "index.ts",
+  "scripts": {
+    "test": "test",
+    "build": "npm run build --workspaces"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/markhazlewood42/groovescript-js.git"
+  },
+  "author": "Mark Hazlewood",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/markhazlewood42/groovescript-js/issues"
+  },
+  "homepage": "https://github.com/markhazlewood42/groovescript-js#readme",
+  "workspaces": [
+    "packages/*"
+  ],
+  "devDependencies": {
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.2"
+  }
+}

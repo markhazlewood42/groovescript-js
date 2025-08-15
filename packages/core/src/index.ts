@@ -1,0 +1,69 @@
+import { Duration, durationToBeats, Measure, Pitch, Score, Staff, TimeSignature } from './model';
+
+export * from './model';
+export * from './layout';
+export * from './computeBeams';
+
+export function createScore() {
+  let score: Score = { staves: [] };
+  let currentStaff: Staff | null = null;
+  let currentMeasure: Measure | null = null;
+
+  const api = {
+    addStaff(clef: Staff['clef']) {
+      currentStaff = { id: `staff-${score.staves.length}`, clef, measures: [] };
+      score.staves.push(currentStaff);
+      currentMeasure = null;
+      return api;
+    },
+    addMeasure(opts: { time: TimeSignature }) {
+      if (!currentStaff) throw new Error('No staff added');
+      currentMeasure = {
+        id: `measure-${currentStaff.measures.length}`,
+        time: opts.time,
+        notes: [],
+      };
+      currentStaff.measures.push(currentMeasure);
+      return api;
+    },
+    note(opts: { step: Pitch['step']; octave: number; duration: Duration }) {
+      if (!currentMeasure) throw new Error('No measure added');
+      const id = `note-${currentMeasure.notes.length}`;
+      currentMeasure.notes.push({
+        id,
+        isRest: false,
+        duration: opts.duration,
+        startBeat: currentMeasure.notes.reduce((sum, n) => sum + durationToBeats(n.duration), 0),
+        heads: [
+          {
+            pitch: { step: opts.step, octave: opts.octave },
+            duration: opts.duration,
+          },
+        ],
+      });
+      return api;
+    },
+    rest(opts: { duration: Duration }) {
+      if (!currentMeasure) throw new Error('No measure added');
+      const id = `note-${currentMeasure.notes.length}`;
+      currentMeasure.notes.push({
+        id,
+        isRest: true,
+        duration: opts.duration,
+        startBeat: currentMeasure.notes.reduce((sum, n) => sum + durationToBeats(n.duration), 0),
+      });
+      return api;
+    },
+    build() {
+      return score;
+    },
+    // For convenience, allow implicit conversion
+    valueOf() {
+      return score;
+    },
+    toJSON() {
+      return score;
+    },
+  };
+  return api;
+}

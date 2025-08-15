@@ -1,0 +1,15 @@
+import { createScore } from '@groovescript/core';
+import { SvgRenderer } from '@groovescript/renderer-svg';
+
+const score = createScore()
+  .addStaff('treble')
+  .addMeasure({ time: { beats: 4, beatUnit: 4 } })
+  .note({ step: 'F', octave: 4, duration: 'q' })
+  .note({ step: 'E', octave: 4, duration: 'q' })
+  .note({ step: 'F', octave: 4, duration: 'q' })
+  .note({ step: 'F', octave: 3, duration: 'q' })
+  .build();
+
+const mount = document.getElementById('app')!;
+const renderer = new SvgRenderer({ mount, width: 800, height: 200 });
+renderer.render(score);
