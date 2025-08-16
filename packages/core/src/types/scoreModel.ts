@@ -1,3 +1,5 @@
+import { Pos2D } from './drawingModel';
+
 // packages/core/src/model.ts
 export type Duration = 'w' | 'h' | 'q' | '8' | '16' | '32' | '64';
 export type Accidental = 'bb' | 'b' | 'n' | '#' | '##' | null;
@@ -13,6 +15,7 @@ export interface Notehead {
   pitch: Pitch;
   duration: Duration;
   dots?: number;
+  position?: Pos2D | null;
 }
 
 export interface Note {
@@ -63,10 +66,4 @@ export function durationToBeats(duration: Duration): number {
     case '64':
       return 0.0625;
   }
-}
-
-// Whole notes, half notes, and quarter notes are not connected
-// by beams
-export function isBeameable(duration: Duration): boolean {
-  return duration === '8' || duration === '16' || duration === '32' || duration === '64';
 }

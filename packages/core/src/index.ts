@@ -1,8 +1,17 @@
-import { Duration, durationToBeats, Measure, Pitch, Score, Staff, TimeSignature } from './model';
+import {
+  Duration,
+  durationToBeats,
+  Measure,
+  Pitch,
+  Score,
+  Staff,
+  TimeSignature,
+} from './types/scoreModel';
 
-export * from './model';
+export * from './types/scoreModel';
+export * from './types/drawingModel';
 export * from './layout';
-export * from './computeBeams';
+export * from './beamUtils';
 
 export function createScore() {
   let score: Score = { staves: [] };

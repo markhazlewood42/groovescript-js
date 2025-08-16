@@ -5,11 +5,12 @@ import {
   stemDirection,
   yForPitch,
   stemEnd,
-  computeBeams,
+  computeBeamGroups,
   StaffParams,
+  BeamGroup,
 } from '@groovescript/core';
-import { GroovePainter, Pos2D } from './model';
-import { drawSvgEllipse, drawSvgLine } from './utils/drawing';
+import { GroovePainter, Pos2D } from '@groovescript/core';
+import { drawSvgEllipse, drawSvgLine } from './utils/svgDrawing';
 
 export class SvgRenderer {
   private svg: SVGSVGElement;
@@ -27,150 +28,94 @@ export class SvgRenderer {
 
   private eventHandlers: Record<string, Function[]> = {};
 
-  begin(): GroovePainter {
-    const ns = this.svg.namespaceURI;
-    this.root.replaceChildren();
-
-    const painter: GroovePainter = {
-      stem(startPos: Pos2D, endPos: Pos2D) {
-        return drawSvgLine(ns, startPos, endPos, '#000000', 2);
-      },
-      noteHead(centerPos: Pos2D, noteId: string) {
-        const ellipse = drawSvgEllipse(ns, centerPos, {
-          x: StaffParams.notehead.rx,
-          y: StaffParams.notehead.ry,
-        });
-        ellipse.setAttribute('transform', `rotate(-20 ${centerPos.x} ${centerPos.y})`);
-        ellipse.setAttribute('data-type', 'note');
-        ellipse.setAttribute('data-id', noteId);
-
-        return ellipse;
-      },
-      measure(startPos: Pos2D, spacing: number, width: number) {
-        const xEnd = startPos.x + width;
-        const lines = [];
-
-        // Start of measure - single bar line
-        lines.push(
-          drawSvgLine(ns, startPos, { x: startPos.x, y: startPos.y + 4 * spacing }, '#000000', 2)
-        );
-
-        // End of measure - double bar line
-        lines.push(
-          drawSvgLine(
-            ns,
-            { x: xEnd - 6, y: startPos.y },
-            { x: xEnd - 6, y: startPos.y + 4 * spacing },
-            '#000000',
-            1.5
-          )
-        );
-        lines.push(
-          drawSvgLine(
-            ns,
-            { x: xEnd, y: startPos.y },
-            { x: xEnd, y: startPos.y + 4 * spacing },
-            '#000000',
-            5
-          )
-        );
-
-        // Main staff lines
-        for (let i = 0; i < StaffParams.lines; i++) {
-          const yStart = startPos.y + i * spacing;
-
-          lines.push(
-            drawSvgLine(ns, { x: startPos.x, y: yStart }, { x: xEnd, y: yStart }, '#000000', 1)
-          );
-        }
-
-        return lines;
-      },
-      beatLines(measureStart: Pos2D, numBeatLines: number, measureWidth: number) {
-        const lines = [];
-        const spacing =
-          (measureWidth - (StaffParams.measurePaddingLeft + StaffParams.measurePaddingRight)) /
-          numBeatLines;
-
-        for (let i = 0; i < numBeatLines; i++) {
-          const xPos = StaffParams.measurePaddingLeft + i * spacing;
-          lines.push(
-            drawSvgLine(
-              ns,
-              { x: xPos, y: measureStart.y - 15 },
-              { x: xPos, y: measureStart.y + 4 * spacing + 15 },
-              '#cccccc',
-              1
-            )
-          );
-        }
-
-        return lines;
-      },
-    };
-
-    return painter;
-  }
-
   render(score: Score) {
-    const painter = this.begin();
-
     let scorePos: Pos2D = { x: 0, y: 50 };
 
     // Render each staff in the score
     for (const staff of score.staves) {
       // Render each measure in the staff
       for (const measure of staff.measures) {
-        painter.measure(scorePos, StaffParams.lineGap, 800).map((measureLine) => {
+        this.drawMeasureLines(scorePos, StaffParams.lineGap, 800).map((measureLine) => {
           this.root.appendChild(measureLine);
         });
 
-        painter
-          .beatLines(scorePos, measure.time.beats * measure.time.beatUnit, 800)
-          .map((measureLine) => {
+        this.drawBeatLines(scorePos, measure.time.beats * measure.time.beatUnit, 800).map(
+          (measureLine) => {
             this.root.appendChild(measureLine);
-          });
+          }
+        );
 
         let beat = 0;
         for (const note of measure.notes) {
-          const headPos: Pos2D = {
-            x: xForBeat(
-              beat,
-              StaffParams.measurePaddingLeft,
-              (800 - (StaffParams.measurePaddingLeft + StaffParams.measurePaddingRight)) / 4
-            ),
-            y: yForPitch(staff.clef, note.heads![0].pitch, scorePos.y),
-          };
+          // TODO: support notes with multiple heads. For now, assume 1
 
-          // Draw note head
-          const noteEllipse = painter.noteHead(headPos, note.id);
-          this.root.appendChild(noteEllipse);
-
-          // Draw the stem if not a rest
-          if (!note.isRest) {
-            const staffHeight = (StaffParams.lines - 1) * StaffParams.lineGap;
-            const staffMiddleY = scorePos.y + staffHeight / 2;
-            const stemDir = stemDirection(headPos.y, staffMiddleY);
-            const dx =
-              (stemDir === 'up' ? StaffParams.notehead.rx : -StaffParams.notehead.rx) * 0.9;
-
-            const stemStartPos = {
-              x: headPos.x + dx,
-              y: headPos.y,
+          if (note.heads && note.heads.length > 0) {
+            const headPos: Pos2D = {
+              x: xForBeat(
+                beat,
+                StaffParams.measurePaddingLeft,
+                (800 - (StaffParams.measurePaddingLeft + StaffParams.measurePaddingRight)) / 4
+              ),
+              y: yForPitch(staff.clef, note.heads[0].pitch, scorePos.y),
             };
 
-            const stemEndPos = stemEnd(headPos.x, headPos.y, stemDir);
-            this.root.appendChild(painter.stem(stemStartPos, stemEndPos));
+            // Set position for note head
+            note.heads[0].position = headPos;
+
+            // Draw note head
+            const noteEllipse = this.drawNoteHead(headPos, note.id);
+            this.root.appendChild(noteEllipse);
+
+            // Draw the stem if not a rest
+            if (!note.isRest) {
+              const staffHeight = (StaffParams.lines - 1) * StaffParams.lineGap;
+              const staffMiddleY = scorePos.y + staffHeight / 2;
+              const stemDir = stemDirection(headPos.y, staffMiddleY);
+              const dx =
+                (stemDir === 'up' ? StaffParams.notehead.rx : -StaffParams.notehead.rx) * 0.9;
+
+              const stemStartPos = {
+                x: headPos.x + dx,
+                y: headPos.y,
+              };
+
+              const stemEndPos = stemEnd(headPos, stemDir);
+              this.root.appendChild(this.drawStem(stemStartPos, stemEndPos));
+            }
+            beat += durationToBeats(note.duration);
           }
-          beat += durationToBeats(note.duration);
         }
         // Draw beams
-        const beams = computeBeams(measure);
-        // TODO: import drawBeamsAsRects and use it here
-        // drawBeamsAsRects(painter, beams, new Map(Object.entries(noteLayouts)));
+        const beamGroups = computeBeamGroups(measure);
+        for (const beamGroup of beamGroups) {
+          if (this.isValidBeamGroup(beamGroup)) {
+            // For the purposes of drawing beams, we only need the stem end position
+            // of one note head in the note. We can just grab the first one.
+            const startNoteHead = beamGroup.notes![0].heads![0];
+            const endNoteHead = beamGroup.notes![beamGroup.notes.length - 1].heads![0];
+
+            if (startNoteHead.position && endNoteHead.position) {
+              const staffHeight = (StaffParams.lines - 1) * StaffParams.lineGap;
+              const staffMiddleY = scorePos.y + staffHeight / 2;
+              const stemDir = stemDirection(startNoteHead.position.y, staffMiddleY);
+
+              const dy =
+                stemDir === 'up' ? StaffParams.beamWidth / 2 : -(StaffParams.beamWidth / 2);
+              let beamStartPos = stemEnd(startNoteHead.position, stemDir);
+              beamStartPos.y += dy;
+
+              let beamEndPos = stemEnd(endNoteHead.position, stemDir);
+              beamEndPos.y += dy;
+
+              const beamLine = this.drawBeam(beamStartPos, beamEndPos);
+              if (beamLine) {
+                this.root.appendChild(beamLine);
+              }
+            }
+          }
+        }
       }
     }
-    this.end();
 
     // Attach event listeners
     this.svg.onclick = (ev) => {
@@ -188,7 +133,111 @@ export class SvgRenderer {
     this.eventHandlers[event].push(handler);
   }
 
-  end() {
-    /* no-op for SVG */
+  drawMeasureLines(startPos: Pos2D, spacing: number, width: number): SVGLineElement[] {
+    const xEnd = startPos.x + width;
+    const lines = [];
+
+    // Start of measure - single bar line
+    lines.push(
+      drawSvgLine(
+        this.svg.namespaceURI,
+        startPos,
+        { x: startPos.x, y: startPos.y + 4 * spacing },
+        '#000000',
+        2
+      )
+    );
+
+    // End of measure - double bar line
+    lines.push(
+      drawSvgLine(
+        this.svg.namespaceURI,
+        { x: xEnd - 6, y: startPos.y },
+        { x: xEnd - 6, y: startPos.y + 4 * spacing },
+        '#000000',
+        1.5
+      )
+    );
+    lines.push(
+      drawSvgLine(
+        this.svg.namespaceURI,
+        { x: xEnd, y: startPos.y },
+        { x: xEnd, y: startPos.y + 4 * spacing },
+        '#000000',
+        5
+      )
+    );
+
+    // Main staff lines
+    for (let i = 0; i < StaffParams.lines; i++) {
+      const yStart = startPos.y + i * spacing;
+
+      lines.push(
+        drawSvgLine(
+          this.svg.namespaceURI,
+          { x: startPos.x, y: yStart },
+          { x: xEnd, y: yStart },
+          '#000000',
+          1
+        )
+      );
+    }
+
+    return lines;
+  }
+
+  drawBeatLines(measureStart: Pos2D, numBeatLines: number, measureWidth: number): SVGLineElement[] {
+    const lines = [];
+    const spacing =
+      (measureWidth - (StaffParams.measurePaddingLeft + StaffParams.measurePaddingRight)) /
+      numBeatLines;
+
+    for (let i = 0; i < numBeatLines; i++) {
+      const xPos = StaffParams.measurePaddingLeft + i * spacing;
+      lines.push(
+        drawSvgLine(
+          this.svg.namespaceURI,
+          { x: xPos, y: measureStart.y - 15 },
+          { x: xPos, y: measureStart.y + 4 * spacing + 15 },
+          '#cccccc',
+          1
+        )
+      );
+    }
+
+    return lines;
+  }
+
+  drawNoteHead(centerPos: Pos2D, noteId: string): SVGEllipseElement {
+    const ellipse = drawSvgEllipse(this.svg.namespaceURI, centerPos, {
+      x: StaffParams.notehead.rx,
+      y: StaffParams.notehead.ry,
+    });
+    ellipse.setAttribute('transform', `rotate(-20 ${centerPos.x} ${centerPos.y})`);
+    ellipse.setAttribute('data-type', 'note');
+    ellipse.setAttribute('data-id', noteId);
+
+    return ellipse;
+  }
+
+  drawStem(startPos: Pos2D, endPos: Pos2D): SVGLineElement {
+    return drawSvgLine(this.svg.namespaceURI, startPos, endPos, '#000000', 2);
+  }
+
+  drawBeam(startPos: Pos2D, endPos: Pos2D): SVGLineElement | null {
+    return drawSvgLine(this.svg.namespaceURI, startPos, endPos, '#000000', StaffParams.beamWidth);
+  }
+
+  // Make sure the beam group has valid note heads for drawing beams
+  isValidBeamGroup(beamGroup: BeamGroup): boolean {
+    if (
+      beamGroup.notes &&
+      beamGroup.notes.length > 1 &&
+      beamGroup.notes[0].heads &&
+      beamGroup.notes[0].heads.length > 0
+    ) {
+      return true;
+    }
+    return false;
   }
 }

@@ -1,10 +1,12 @@
 // packages/core/src/layout.ts
-import { Pitch, Staff } from './model';
+import { Pos2D } from './types/drawingModel';
+import { Pitch, Staff } from './types/scoreModel';
 
 export const StaffParams = {
   lineGap: 30, // px between staff lines
   lines: 5,
   stemLen: 70, // px
+  beamWidth: 10,
   notehead: { rx: 18, ry: 12 }, // ellipse radii for placeholder head
   measurePaddingLeft: 40,
   measurePaddingRight: 40,
@@ -46,11 +48,6 @@ function pitchToStaffLocation(clef: Staff['clef'], pitch: Pitch): number {
   return location;
 }
 
-export function yForPitch(clef: Staff['clef'], pitch: Pitch, topY: number): number {
-  const staffStep = pitchToStaffLocation(clef, pitch);
-  return topY + staffStep * (StaffParams.lineGap / 2); // each staff location = half a line gap
-}
-
 export function drawStaffLines(painter: any, x0: number, x1: number, topY: number) {
   for (let i = 0; i < StaffParams.lines; i++) {
     const y = topY + i * StaffParams.lineGap;
@@ -71,14 +68,19 @@ export function stemStart(xHead: number, yHead: number, dir: 'up' | 'down') {
   return { x, y };
 }
 
-export function stemEnd(xHead: number, yHead: number, dir: 'up' | 'down') {
+export function stemEnd(headPos: Pos2D, dir: 'up' | 'down') {
   const dx = (dir === 'up' ? StaffParams.notehead.rx : -StaffParams.notehead.rx) * 0.9;
-  const x = xHead + dx;
-  const y = yHead + (dir === 'up' ? -StaffParams.stemLen : StaffParams.stemLen);
+  const x = headPos.x + dx;
+  const y = headPos.y + (dir === 'up' ? -StaffParams.stemLen : StaffParams.stemLen);
   return { x, y };
 }
 
 // Dumb-but-useful spacing: beat → x, plus minimum gap for noteheads
 export function xForBeat(beat: number, leftPad = 50, beatWidth = 60) {
   return leftPad + beat * beatWidth;
+}
+
+export function yForPitch(clef: Staff['clef'], pitch: Pitch, topY: number): number {
+  const staffStep = pitchToStaffLocation(clef, pitch);
+  return topY + staffStep * (StaffParams.lineGap / 2); // each staff location = half a line gap
 }

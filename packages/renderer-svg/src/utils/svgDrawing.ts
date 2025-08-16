@@ -1,4 +1,4 @@
-import { Pos2D } from '../model';
+import { Pos2D } from '@groovescript/core';
 
 export function drawSvgEllipse(
   svgUri: string | null,

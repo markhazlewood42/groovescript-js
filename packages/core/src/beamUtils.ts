@@ -1,9 +1,8 @@
-// packages/core/src/engrave/computeBeams.ts
-import { Duration, Measure, Note, TimeSignature, isBeameable } from './model';
+import { Duration, Measure, Note, TimeSignature } from './types/scoreModel';
 
 export interface BeamGroup {
   id: string;
-  noteIds: string[];
+  notes: Note[];
   level: number; // 1 for eighth, 2 for sixteenth, etc.
   measureId: string;
 }
@@ -24,36 +23,39 @@ function flagLevel(duration: Duration): number {
   }
 }
 
-function beatWindow(time: TimeSignature, startBeat: number): number {
-  // Integer beat index (0-based) the event starts in
-  // e.g., 4/4 → beats are [0,1,2,3]
-  return Math.floor(startBeat);
+// Whole notes, half notes, and quarter notes are not connected by beams
+function isBeameable(duration: Duration): boolean {
+  return duration === '8' || duration === '16' || duration === '32' || duration === '64';
 }
 
-export function computeBeams(measure: Measure): BeamGroup[] {
+function shouldBreakGroup(note: Note, prevNote: Note | null): boolean {
+  if (!isBeameable(note.duration) || note.isRest) return true;
+  if (!prevNote) return false;
+
+  // Break at beat boundary
+  const prevBeat = Math.floor(prevNote.startBeat);
+  const thisBeat = Math.floor(note.startBeat);
+  return thisBeat !== prevBeat;
+}
+
+// Determines the notes in a measure that should be
+// beamed together, and creates "beam groups" from those notes.
+// These groups can then be passed to a renderer for drawing.
+export function computeBeamGroups(measure: Measure): BeamGroup[] {
   const groups: BeamGroup[] = [];
   const notes = measure.notes;
-  let currentGroup: { noteIds: string[]; levels: number[]; startBeat: number } | null = null;
+  let currentGroup: { notes: Note[]; levels: number[]; startBeat: number } | null = null;
   const time = measure.time;
-
-  function shouldBreakGroup(note: Note, prevNote: Note | null): boolean {
-    if (!isBeameable(note.duration) || note.isRest) return true;
-    if (!prevNote) return false;
-    // Break at beat boundary
-    const prevBeat = Math.floor(prevNote.startBeat);
-    const thisBeat = Math.floor(note.startBeat);
-    return thisBeat !== prevBeat;
-  }
 
   let prevNote: Note | null = null;
   for (const note of notes) {
     if (!isBeameable(note.duration) || note.isRest) {
       // End any current group
-      if (currentGroup && currentGroup.noteIds.length > 1) {
+      if (currentGroup && currentGroup.notes.length > 1) {
         const level = Math.min(...currentGroup.levels);
         groups.push({
           id: `${measure.id}-beam-${groups.length}`,
-          noteIds: currentGroup.noteIds,
+          notes: currentGroup.notes,
           level,
           measureId: measure.id,
         });
@@ -65,34 +67,34 @@ export function computeBeams(measure: Measure): BeamGroup[] {
 
     if (!currentGroup || shouldBreakGroup(note, prevNote)) {
       // End previous group if valid
-      if (currentGroup && currentGroup.noteIds.length > 1) {
+      if (currentGroup && currentGroup.notes.length > 1) {
         const level = Math.min(...currentGroup.levels);
         groups.push({
           id: `${measure.id}-beam-${groups.length}`,
-          noteIds: currentGroup.noteIds,
+          notes: currentGroup.notes,
           level,
           measureId: measure.id,
         });
       }
       // Start new group
       currentGroup = {
-        noteIds: [note.id],
+        notes: [note],
         levels: [flagLevel(note.duration)],
         startBeat: note.startBeat,
       };
     } else {
       // Continue group
-      currentGroup.noteIds.push(note.id);
+      currentGroup.notes.push(note);
       currentGroup.levels.push(flagLevel(note.duration));
     }
     prevNote = note;
   }
   // Push last group if valid
-  if (currentGroup && currentGroup.noteIds.length > 1) {
+  if (currentGroup && currentGroup.notes.length > 1) {
     const level = Math.min(...currentGroup.levels);
     groups.push({
       id: `${measure.id}-beam-${groups.length}`,
-      noteIds: currentGroup.noteIds,
+      notes: currentGroup.notes,
       level,
       measureId: measure.id,
     });
