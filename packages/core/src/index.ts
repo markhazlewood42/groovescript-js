@@ -37,12 +37,16 @@ export function createScore() {
     },
     addNote(opts: { step: Pitch['step']; octave: number; duration: Duration }) {
       if (!currentMeasure) throw new Error('No measure added');
+
       const id = `note-${currentMeasure.notes.length}`;
       currentMeasure.notes.push({
         id,
         isRest: false,
         duration: opts.duration,
-        startBeat: currentMeasure.notes.reduce((sum, n) => sum + durationToBeats(n.duration), 0),
+        startBeat: currentMeasure.notes.reduce(
+          (sum, note) => sum + durationToBeats(note.duration, currentMeasure!.time),
+          0
+        ),
         heads: [
           {
             pitch: { step: opts.step, octave: opts.octave },
@@ -59,7 +63,10 @@ export function createScore() {
         id,
         isRest: true,
         duration: opts.duration,
-        startBeat: currentMeasure.notes.reduce((sum, n) => sum + durationToBeats(n.duration), 0),
+        startBeat: currentMeasure.notes.reduce(
+          (sum, n) => sum + durationToBeats(n.duration, currentMeasure!.time),
+          0
+        ),
       });
       return api;
     },

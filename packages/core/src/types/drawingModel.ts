@@ -1,4 +1,3 @@
-import { BeamGroup } from '../beamUtils';
 import { Score } from './scoreModel';
 
 export type Pos2D = {

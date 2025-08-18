@@ -5,8 +5,9 @@ import { Pitch, Staff } from './types/scoreModel';
 export const StaffParams = {
   lineGap: 30, // px between staff lines
   lines: 5,
-  stemLen: 70, // px
+  stemLen: 90, // px
   beamWidth: 10,
+  distBetweenBeams: 20,
   notehead: { rx: 18, ry: 12 }, // ellipse radii for placeholder head
   measureWidth: 1200,
   measureHeight: 200,

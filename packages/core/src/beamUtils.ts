@@ -1,4 +1,4 @@
-import { Duration, Measure, Note, TimeSignature } from './types/scoreModel';
+import { Duration, Measure, Note } from './types/scoreModel';
 
 export interface BeamGroup {
   id: string;

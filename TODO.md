@@ -1,6 +1,8 @@
-- Refactor things to be cleaner. It's messy and confusing.
+- Refactor to support chords (multiple notes on the same beat)
 
-- Draw beams dynamically depending on the notes in a measure
+- Improve beam drawing to support mixed note durations
+
+- Draw clef and time signature
 
 - Support different note styles
 

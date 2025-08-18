@@ -9,7 +9,7 @@ import {
   StaffParams,
   BeamGroup,
 } from '@groovescript/core';
-import { GroovePainter, Pos2D } from '@groovescript/core';
+import { Pos2D } from '@groovescript/core';
 import { drawSvgEllipse, drawSvgLine } from './utils/svgDrawing';
 
 export class SvgRenderer {
@@ -90,13 +90,15 @@ export class SvgRenderer {
               const stemEndPos = stemEnd(headPos, stemDir);
               this.root.appendChild(this.drawStem(stemStartPos, stemEndPos));
             }
-            beat += durationToBeats(note.duration);
+            beat += durationToBeats(note.duration, measure.time);
           }
         }
         // Draw beams
         const beamGroups = computeBeamGroups(measure);
         for (const beamGroup of beamGroups) {
           if (this.isValidBeamGroup(beamGroup)) {
+            console.log('Drawing a beam group. Levels: ' + JSON.stringify(beamGroup.level));
+
             // For the purposes of drawing beams, we only need the stem end position
             // of one note head in the note. We can just grab the first one.
             const startNoteHead = beamGroup.notes![0].heads![0];
@@ -107,17 +109,22 @@ export class SvgRenderer {
               const staffMiddleY = scorePos.y + staffHeight / 2;
               const stemDir = stemDirection(startNoteHead.position.y, staffMiddleY);
 
-              const dy =
-                stemDir === 'up' ? StaffParams.beamWidth / 2 : -(StaffParams.beamWidth / 2);
-              let beamStartPos = stemEnd(startNoteHead.position, stemDir);
-              beamStartPos.y += dy;
+              // Draw multiple beams for different flag levels
+              for (let beamLevel = 0; beamLevel < beamGroup.level; beamLevel++) {
+                let dy = StaffParams.beamWidth / 2 + beamLevel * StaffParams.distBetweenBeams;
+                if (stemDir === 'down') {
+                  dy = -dy;
+                }
+                let beamStartPos = stemEnd(startNoteHead.position, stemDir);
+                beamStartPos.y += dy;
 
-              let beamEndPos = stemEnd(endNoteHead.position, stemDir);
-              beamEndPos.y += dy;
+                let beamEndPos = stemEnd(endNoteHead.position, stemDir);
+                beamEndPos.y += dy;
 
-              const beamLine = this.drawBeam(beamStartPos, beamEndPos);
-              if (beamLine) {
-                this.root.appendChild(beamLine);
+                const beamLine = this.drawBeam(beamStartPos, beamEndPos);
+                if (beamLine) {
+                  this.root.appendChild(beamLine);
+                }
               }
             }
           }
