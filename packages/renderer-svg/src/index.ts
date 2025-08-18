@@ -31,7 +31,7 @@ export class SvgRenderer {
   private eventHandlers: Record<string, Function[]> = {};
 
   render(score: Score) {
-    let scorePos: Pos2D = { x: 0, y: 50 };
+    let scorePos: Pos2D = { x: 0, y: 100 };
 
     // Render each staff in the score
     for (const staff of score.staves) {
@@ -51,46 +51,46 @@ export class SvgRenderer {
           this.root.appendChild(measureLine);
         });
 
-        let beat = 0;
         for (const note of measure.notes) {
           // TODO: support notes with multiple heads. For now, assume 1
 
           if (note.heads && note.heads.length > 0) {
-            const headPos: Pos2D = {
-              x: xForBeat(
-                beat,
-                StaffParams.measurePaddingLeft,
-                (StaffParams.measureWidth -
-                  (StaffParams.measurePaddingLeft + StaffParams.measurePaddingRight)) /
-                  4
-              ),
-              y: yForPitch(staff.clef, note.heads[0].pitch, scorePos.y),
-            };
+            console.log(`This note has ${note.heads.length} heads...`);
+            for (let headIdx = 0; headIdx < note.heads.length; headIdx++) {
+              const noteHead = note.heads[headIdx];
 
-            // Set position for note head
-            note.heads[0].position = headPos;
-
-            // Draw note head
-            const noteEllipse = this.drawNoteHead(headPos, note.id);
-            this.root.appendChild(noteEllipse);
-
-            // Draw the stem if not a rest
-            if (!note.isRest) {
-              const staffHeight = (StaffParams.lines - 1) * StaffParams.lineGap;
-              const staffMiddleY = scorePos.y + staffHeight / 2;
-              const stemDir = stemDirection(headPos.y, staffMiddleY);
-              const dx =
-                (stemDir === 'up' ? StaffParams.notehead.rx : -StaffParams.notehead.rx) * 0.9;
-
-              const stemStartPos = {
-                x: headPos.x + dx,
-                y: headPos.y,
+              noteHead.position = {
+                x: xForBeat(
+                  note.startBeat,
+                  StaffParams.measurePaddingLeft,
+                  (StaffParams.measureWidth -
+                    (StaffParams.measurePaddingLeft + StaffParams.measurePaddingRight)) /
+                    measure.time.beats
+                ),
+                y: yForPitch(staff.clef, noteHead.pitch, scorePos.y),
               };
 
-              const stemEndPos = stemEnd(headPos, stemDir);
-              this.root.appendChild(this.drawStem(stemStartPos, stemEndPos));
+              // Draw note head
+              const noteEllipse = this.drawNoteHead(noteHead.position, note.id);
+              this.root.appendChild(noteEllipse);
+
+              // Draw the stem if not a rest
+              if (!note.isRest) {
+                const staffHeight = (StaffParams.lines - 1) * StaffParams.lineGap;
+                const staffMiddleY = scorePos.y + staffHeight / 2;
+                const stemDir = stemDirection(noteHead.position.y, staffMiddleY);
+                const dx =
+                  (stemDir === 'up' ? StaffParams.notehead.rx : -StaffParams.notehead.rx) * 0.9;
+
+                const stemStartPos = {
+                  x: noteHead.position.x + dx,
+                  y: noteHead.position.y,
+                };
+
+                const stemEndPos = stemEnd(noteHead.position, stemDir);
+                this.root.appendChild(this.drawStem(stemStartPos, stemEndPos));
+              }
             }
-            beat += durationToBeats(note.duration, measure.time);
           }
         }
         // Draw beams
@@ -207,7 +207,7 @@ export class SvgRenderer {
       (measureWidth - (StaffParams.measurePaddingLeft + StaffParams.measurePaddingRight)) /
       numBeatLines;
 
-    for (let i = 0; i < numBeatLines; i++) {
+    for (let i = 1; i <= numBeatLines; i++) {
       const xPos = StaffParams.measurePaddingLeft + i * spacing;
       lines.push(
         drawSvgLine(

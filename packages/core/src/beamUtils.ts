@@ -33,8 +33,8 @@ function shouldBreakGroup(note: Note, prevNote: Note | null): boolean {
   if (!prevNote) return false;
 
   // Break at beat boundary
-  const prevBeat = Math.floor(prevNote.startBeat);
-  const thisBeat = Math.floor(note.startBeat);
+  const prevBeat = Math.ceil(prevNote.startBeat);
+  const thisBeat = Math.ceil(note.startBeat);
   return thisBeat !== prevBeat;
 }
 

@@ -35,25 +35,35 @@ export function createScore() {
       currentStaff.measures.push(currentMeasure);
       return api;
     },
-    addNote(opts: { step: Pitch['step']; octave: number; duration: Duration }) {
+    addNote(opts: { step: Pitch['step']; octave: number; beat: number; duration: Duration }) {
       if (!currentMeasure) throw new Error('No measure added');
 
-      const id = `note-${currentMeasure.notes.length}`;
-      currentMeasure.notes.push({
-        id,
-        isRest: false,
-        duration: opts.duration,
-        startBeat: currentMeasure.notes.reduce(
-          (sum, note) => sum + durationToBeats(note.duration, currentMeasure!.time),
-          0
-        ),
-        heads: [
-          {
-            pitch: { step: opts.step, octave: opts.octave },
-            duration: opts.duration,
-          },
-        ],
-      });
+      // Check if there's a note already on the target beat
+      let note = currentMeasure.notes.find((n) => n.startBeat === opts.beat && !n.isRest);
+
+      if (note) {
+        // Add a new NoteHead to the chord
+        console.log(`Adding head to existing note`);
+        note.heads!.push({
+          pitch: { step: opts.step, octave: opts.octave },
+          duration: opts.duration,
+        });
+      } else {
+        // Create a new note at this beat
+        const id = `note-${currentMeasure.notes.length}`;
+        currentMeasure.notes.push({
+          id,
+          isRest: false,
+          duration: opts.duration,
+          startBeat: opts.beat,
+          heads: [
+            {
+              pitch: { step: opts.step, octave: opts.octave },
+              duration: opts.duration,
+            },
+          ],
+        });
+      }
       return api;
     },
     addRest(opts: { duration: Duration }) {
