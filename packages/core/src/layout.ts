@@ -8,6 +8,8 @@ export const StaffParams = {
   stemLen: 70, // px
   beamWidth: 10,
   notehead: { rx: 18, ry: 12 }, // ellipse radii for placeholder head
+  measureWidth: 1200,
+  measureHeight: 200,
   measurePaddingLeft: 40,
   measurePaddingRight: 40,
 };

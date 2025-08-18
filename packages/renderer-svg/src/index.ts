@@ -15,14 +15,16 @@ import { drawSvgEllipse, drawSvgLine } from './utils/svgDrawing';
 export class SvgRenderer {
   private svg: SVGSVGElement;
   private root: SVGGElement;
-  constructor(opts: { mount: HTMLElement; width: number; height: number }) {
-    const ns = 'http://www.w3.org/2000/svg';
-    this.svg = document.createElementNS(ns, 'svg');
+  constructor(opts: { mount: HTMLElement; width: number; height: number; scale: number }) {
+    const svgNamespace = 'http://www.w3.org/2000/svg';
+    this.svg = document.createElementNS(svgNamespace, 'svg');
     this.svg.setAttribute('width', String(opts.width));
     this.svg.setAttribute('height', String(opts.height));
     this.svg.setAttribute('viewBox', `0 0 ${opts.width} ${opts.height}`);
-    this.root = document.createElementNS(ns, 'g');
+    this.root = document.createElementNS(svgNamespace, 'g');
+    this.root.setAttribute('transform', `scale(${opts.scale})`);
     this.svg.appendChild(this.root);
+
     opts.mount.appendChild(this.svg);
   }
 
@@ -35,15 +37,19 @@ export class SvgRenderer {
     for (const staff of score.staves) {
       // Render each measure in the staff
       for (const measure of staff.measures) {
-        this.drawMeasureLines(scorePos, StaffParams.lineGap, 800).map((measureLine) => {
-          this.root.appendChild(measureLine);
-        });
-
-        this.drawBeatLines(scorePos, measure.time.beats * measure.time.beatUnit, 800).map(
+        this.drawMeasureLines(scorePos, StaffParams.lineGap, StaffParams.measureWidth).map(
           (measureLine) => {
             this.root.appendChild(measureLine);
           }
         );
+
+        this.drawBeatLines(
+          scorePos,
+          measure.time.beats * measure.time.beatUnit,
+          StaffParams.measureWidth
+        ).map((measureLine) => {
+          this.root.appendChild(measureLine);
+        });
 
         let beat = 0;
         for (const note of measure.notes) {
@@ -54,7 +60,9 @@ export class SvgRenderer {
               x: xForBeat(
                 beat,
                 StaffParams.measurePaddingLeft,
-                (800 - (StaffParams.measurePaddingLeft + StaffParams.measurePaddingRight)) / 4
+                (StaffParams.measureWidth -
+                  (StaffParams.measurePaddingLeft + StaffParams.measurePaddingRight)) /
+                  4
               ),
               y: yForPitch(staff.clef, note.heads[0].pitch, scorePos.y),
             };

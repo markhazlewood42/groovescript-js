@@ -35,7 +35,7 @@ export function createScore() {
       currentStaff.measures.push(currentMeasure);
       return api;
     },
-    note(opts: { step: Pitch['step']; octave: number; duration: Duration }) {
+    addNote(opts: { step: Pitch['step']; octave: number; duration: Duration }) {
       if (!currentMeasure) throw new Error('No measure added');
       const id = `note-${currentMeasure.notes.length}`;
       currentMeasure.notes.push({
@@ -52,7 +52,7 @@ export function createScore() {
       });
       return api;
     },
-    rest(opts: { duration: Duration }) {
+    addRest(opts: { duration: Duration }) {
       if (!currentMeasure) throw new Error('No measure added');
       const id = `note-${currentMeasure.notes.length}`;
       currentMeasure.notes.push({
